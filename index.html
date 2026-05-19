@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduAI Pro Max - Dashboard Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = { theme: { extend: { colors: { brand: { light: '#e0f2fe', DEFAULT: '#0ea5e9', dark: '#0284c7' }, dark: { main: '#0f172a', card: '#1e293b' } } } } }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+        .glass-panel { background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.5); }
+        .nav-active { background: linear-gradient(to right, #2563eb, #06b6d4); color: white; box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3); }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        #sch-title:empty:before { content: attr(data-placeholder); color: #94a3b8; }
+        #sch-title img { max-width: 100%; border-radius: 12px; margin-top: 12px; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        #detail-modal-content img { max-width: 100%; border-radius: 12px; margin-top: 15px; border: 1px solid #e2e8f0; }
+        .ai-glow { box-shadow: 0 0 20px rgba(99, 102, 241, 0.4); }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden">
+
+    <div id="toast-container" class="fixed top-5 right-5 z-[9999] flex flex-col gap-3"></div>
+
+    <aside class="w-72 bg-dark-main text-slate-300 flex flex-col shadow-2xl z-20 shrink-0">
+        <div class="h-24 flex items-center px-8 border-b border-slate-700/50">
+            <div class="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center text-white text-xl shadow-lg mr-3"><i class="fa-solid fa-graduation-cap"></i></div>
+            <span class="font-black text-2xl text-white">EduAI</span>
+        </div>
+        <nav class="flex-1 p-5 space-y-3 overflow-y-auto">
+            <button onclick="switchTab('dashboard', this)" class="nav-btn w-full flex items-center px-5 py-3.5 rounded-2xl font-bold nav-active transition-all"><i class="fa-solid fa-border-all w-8 text-left"></i> Tổng quan</button>
+            <button onclick="switchTab('subjects', this)" class="nav-btn w-full flex items-center px-5 py-3.5 rounded-2xl font-medium hover:bg-white/5 transition-all"><i class="fa-solid fa-book-open w-8 text-left"></i> Môn học</button>
+            <button onclick="switchTab('schedules', this)" class="nav-btn w-full flex items-center px-5 py-3.5 rounded-2xl font-medium hover:bg-white/5 transition-all"><i class="fa-regular fa-calendar-check w-8 text-left"></i> Lịch học</button>
+            <button onclick="switchTab('grades', this)" class="nav-btn w-full flex items-center px-5 py-3.5 rounded-2xl font-medium hover:bg-white/5 transition-all"><i class="fa-solid fa-chart-line w-8 text-left"></i> Bảng điểm</button>
+            <button onclick="switchTab('analysis', this)" class="nav-btn w-full flex items-center px-5 py-3.5 rounded-2xl font-medium hover:bg-white/5 transition-all text-amber-400"><i class="fa-solid fa-chart-pie w-8 text-left"></i> Phân tích Deep Data</button>
+        </nav>
+        <div class="p-6 border-t border-slate-700/50"><button onclick="toggleChat()" class="w-full py-4 bg-slate-800 text-white rounded-2xl font-bold hover:border-cyan-400 transition-all"><i class="fa-solid fa-robot mr-2"></i> Trợ Giảng AI</button></div>
+    </aside>
+
+    <main class="flex-1 flex flex-col overflow-hidden relative">
+        <header class="h-24 glass-panel flex items-center justify-between px-12 shadow-sm z-10 shrink-0">
+            <div>
+                <h1 class="text-3xl font-black text-slate-800">Hệ Thống Trung Tâm</h1>
+                <p class="text-sm text-slate-500 mt-1">Chào mừng ngài trở lại, <span class="text-blue-600 font-bold" id="header-user-name">Sir!</span></p>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-4 bg-white p-2 pr-5 rounded-full border border-slate-200 shadow-sm">
+                    <div class="w-10 h-10 bg-[#5b5fdd] rounded-full flex items-center justify-center text-white font-bold" id="user-avatar">S</div>
+                    <span id="user-name-display" class="font-bold text-[#334155]">Đang tải...</span>
+                </div>
+                <button onclick="logout()" class="w-11 h-11 bg-white rounded-full border border-slate-200 shadow-sm flex items-center justify-center text-slate-400 hover:text-red-500 hover:border-red-200 hover:bg-red-50 transition-all" title="Đăng xuất">
+                    <i class="fa-solid fa-power-off text-lg"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="flex-1 p-10 overflow-y-auto">
+            <div id="tab-dashboard" class="tab-content block">
+                <div class="grid grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-[32px] border shadow-sm flex justify-between items-start transition-all hover:-translate-y-1">
+                        <div><p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Môn học</p><p id="stat-subjects" class="text-4xl font-black text-slate-800">0</p></div>
+                        <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-500 flex items-center justify-center text-xl shadow-lg"><i class="fa-solid fa-book"></i></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-[32px] border shadow-sm flex justify-between items-start transition-all hover:-translate-y-1">
+                        <div><p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Deadline</p><p id="stat-pending" class="text-4xl font-black text-orange-500">0</p></div>
+                        <div class="w-12 h-12 rounded-2xl bg-orange-50 text-orange-500 flex items-center justify-center text-xl shadow-lg"><i class="fa-solid fa-fire"></i></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-[32px] border shadow-sm flex justify-between items-start transition-all hover:-translate-y-1">
+                        <div><p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Tín chỉ</p><p id="stat-credits" class="text-4xl font-black text-emerald-500">0</p></div>
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-500 flex items-center justify-center text-xl shadow-lg"><i class="fa-solid fa-medal"></i></div>
+                    </div>
+                    <div class="bg-slate-900 p-6 rounded-[32px] shadow-xl text-white relative overflow-hidden">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">GPA / 4.0</p>
+                        <p id="stat-gpa" class="text-4xl font-black text-amber-400">0.0</p>
+                        <p class="text-[10px] text-slate-400 mt-1">Trung bình hệ 10: <span id="val-avg-10">0.0</span></p>
+                        <div class="w-full bg-slate-700 h-1.5 mt-3 rounded-full overflow-hidden"><div id="gpa-bar" class="bg-amber-400 h-full transition-all duration-1000" style="width: 0%"></div></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-8">
+                    <div class="col-span-2 space-y-8">
+                        <div class="bg-white p-8 rounded-[32px] border shadow-sm">
+                            <h3 class="font-extrabold text-xl text-slate-800 mb-6">Biến động điểm số</h3>
+                            <div class="h-64"><canvas id="gpaTrendChart"></canvas></div>
+                        </div>
+                        <div>
+                            <h3 class="font-extrabold text-xl text-slate-800 mb-6">Môn học đang theo</h3>
+                            <div id="quick-subjects" class="grid grid-cols-2 gap-4"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="font-extrabold text-xl text-slate-800">Hôm nay có gì?</h3>
+                            <span id="current-date" class="text-xs font-bold text-slate-400"></span>
+                        </div>
+                        <div id="today-tasks" class="space-y-4 bg-white p-6 rounded-[40px] border shadow-sm min-h-[500px]"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-analysis" class="tab-content hidden max-w-7xl mx-auto space-y-8">
+                <div class="flex justify-between items-end bg-gradient-to-r from-slate-900 to-indigo-900 p-8 rounded-[32px] shadow-xl text-white ai-glow">
+                    <div>
+                        <h2 class="text-3xl font-black mb-2"><i class="fa-solid fa-microchip text-blue-400 mr-3"></i>Trung Tâm Cảnh Báo & Phân Tích</h2>
+                        <p class="text-indigo-200">Dữ liệu được khai phá và đánh giá thời gian thực bởi hệ thống thuật toán Heuristic.</p>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-[24px] border shadow-sm border-l-4 border-l-emerald-500 flex justify-between items-center">
+                        <div>
+                            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Môn đỉnh cao</p>
+                            <p id="kpi-best-sub" class="text-xl font-black text-slate-800 truncate max-w-[200px]">-</p>
+                        </div>
+                        <div class="text-right">
+                            <p id="kpi-best-score" class="text-2xl font-black text-emerald-500">0.0</p>
+                            <p class="text-[10px] text-slate-400 font-bold">Điểm</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-[24px] border shadow-sm border-l-4 border-l-red-500 flex justify-between items-center">
+                        <div>
+                            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Báo động đỏ</p>
+                            <p id="kpi-worst-sub" class="text-xl font-black text-slate-800 truncate max-w-[200px]">-</p>
+                        </div>
+                        <div class="text-right">
+                            <p id="kpi-worst-score" class="text-2xl font-black text-red-500">0.0</p>
+                            <p class="text-[10px] text-slate-400 font-bold">Điểm</p>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900 p-6 rounded-[24px] shadow-lg border-l-4 border-l-blue-400 flex justify-between items-center text-white relative overflow-hidden">
+                        <div class="absolute -right-4 -bottom-4 opacity-10"><i class="fa-solid fa-ranking-star text-7xl"></i></div>
+                        <div class="relative z-10">
+                            <p class="text-xs font-bold text-blue-300 uppercase tracking-widest mb-1">Trung bình Hệ 10</p>
+                            <p class="text-xl font-black text-white">CGPA Hệ 10</p>
+                        </div>
+                        <div class="text-right relative z-10">
+                            <p id="kpi-avg10" class="text-3xl font-black text-blue-400">0.00</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-[24px] border shadow-sm border-l-4 border-l-blue-500 flex justify-between items-center">
+                        <div>
+                            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Tiến độ ra trường</p>
+                            <p class="text-xl font-black text-slate-800 truncate">Hoàn thành</p>
+                        </div>
+                        <div class="text-right">
+                            <p id="kpi-credit-rate" class="text-2xl font-black text-blue-600">0%</p>
+                            <p class="text-[10px] text-slate-400 font-bold">/ 150 TC</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-[24px] border shadow-sm border-l-4 border-l-orange-500 flex justify-between items-center">
+                        <div>
+                            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Hiệu suất Deadline</p>
+                            <p class="text-xl font-black text-slate-800 truncate">Tỷ lệ xong</p>
+                        </div>
+                        <div class="text-right">
+                            <p id="kpi-task-rate" class="text-2xl font-black text-orange-500">0%</p>
+                            <p class="text-[10px] text-slate-400 font-bold">Thành công</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-[24px] border shadow-sm border-l-4 border-l-purple-500 flex justify-between items-center">
+                        <div>
+                            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Môn nguy hiểm (< 5.0)</p>
+                            <p class="text-xl font-black text-slate-800 truncate">Nguy cơ rớt</p>
+                        </div>
+                        <div class="text-right">
+                            <p id="kpi-warning" class="text-2xl font-black text-purple-600">0 Môn</p>
+                            <p class="text-[10px] text-slate-400 font-bold">Cần khắc phục</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-8">
+                    <div class="bg-white p-8 rounded-[32px] border shadow-sm col-span-1">
+                        <h3 class="font-extrabold text-xl text-slate-800 mb-1">Hình thái Kỹ năng</h3>
+                        <p class="text-xs text-slate-400 mb-6">Đánh giá độ lệch Điểm thành phần</p>
+                        <div class="h-[300px] flex justify-center"><canvas id="academicRadarChart"></canvas></div>
+                    </div>
+                    <div class="bg-white p-8 rounded-[32px] border shadow-sm col-span-2">
+                        <h3 class="font-extrabold text-xl text-slate-800 mb-1">Đối sánh Bài thi</h3>
+                        <p class="text-xs text-slate-400 mb-6">Tương quan trực tiếp điểm Giữa kỳ (GK) & Cuối kỳ (CK)</p>
+                        <div class="h-[300px]"><canvas id="scoreCompareChart"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-4 gap-8">
+                    <div class="bg-white p-6 rounded-[32px] border shadow-sm col-span-1">
+                        <h3 class="font-extrabold text-lg text-slate-800 mb-1">Tỷ trọng Tín chỉ</h3>
+                        <p class="text-[10px] text-slate-400 mb-4">Môn học đang theo</p>
+                        <div class="h-48"><canvas id="creditDistChart"></canvas></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-[32px] border shadow-sm col-span-1">
+                        <h3 class="font-extrabold text-lg text-slate-800 mb-1">Phổ điểm Tích lũy</h3>
+                        <p class="text-[10px] text-slate-400 mb-4">Số lượng xếp loại học lực</p>
+                        <div class="h-48"><canvas id="gradeSpectrumChart"></canvas></div>
+                    </div>
+                    
+                    <div class="bg-slate-800 p-8 rounded-[32px] shadow-xl col-span-2 border border-slate-700">
+                        <h3 class="font-black text-xl text-white mb-6"><i class="fa-solid fa-terminal text-green-400 mr-2"></i>EduAI Diagnostic Terminal</h3>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-slate-900/50 p-5 rounded-2xl border border-slate-700">
+                                <p class="text-[10px] text-slate-400 uppercase tracking-widest mb-2">Chẩn đoán tổng quan</p>
+                                <p class="font-bold text-lg text-white" id="insight-status">Đang quét dữ liệu...</p>
+                                <p class="text-xs text-slate-400 mt-2" id="insight-desc">Phân tích điểm hệ 10.</p>
+                            </div>
+                            <div class="bg-slate-900/50 p-5 rounded-2xl border border-slate-700">
+                                <p class="text-[10px] text-slate-400 uppercase tracking-widest mb-2">Hành vi học thuật</p>
+                                <p class="font-bold text-lg text-white" id="insight-strength">Đang mô hình hóa...</p>
+                                <p class="text-xs text-slate-400 mt-2">Độ lệch chuẩn bài thi.</p>
+                            </div>
+                            <div class="col-span-2 bg-blue-900/20 p-5 rounded-2xl border border-blue-500/30 flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-400 shrink-0"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                                <div>
+                                    <p class="text-[10px] text-blue-300 uppercase tracking-widest mb-1">Khuyến nghị thuật toán</p>
+                                    <p class="font-bold text-blue-100" id="insight-action">Đang xử lý vector...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-[32px] shadow-sm border overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+                        <h3 class="font-black text-xl text-slate-800"><i class="fa-solid fa-table-list text-blue-500 mr-2"></i>Bảng Phân Tích Năng Lực Cốt Lõi</h3>
+                        <span class="text-[10px] font-bold text-slate-400 bg-white px-3 py-1 rounded-full shadow-sm border border-slate-200">Real-time Data Sync</span>
+                    </div>
+                    <table class="w-full text-left">
+                        <thead class="bg-white border-b text-slate-400 text-xs font-extrabold uppercase">
+                            <tr>
+                                <th class="p-4 pl-8 w-1/3">Môn học</th>
+                                <th class="p-4 text-center">Tín chỉ</th>
+                                <th class="p-4 text-center">Điểm Hệ 10</th>
+                                <th class="p-4 text-center" title="Điểm Cuối kỳ trừ Giữa kỳ">Độ lệch (CK - GK)</th>
+                                <th class="p-4 text-center">Chẩn đoán Hệ thống</th>
+                            </tr>
+                        </thead>
+                        <tbody id="deep-data-tbody" class="divide-y font-medium text-sm">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="tab-subjects" class="tab-content hidden max-w-7xl mx-auto">
+                <div class="flex justify-between items-end mb-8 bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                    <div><h2 class="text-3xl font-black text-slate-800 mb-2">Cơ sở dữ liệu Môn học</h2><p class="text-slate-500">Quản lý danh sách các môn ngài đang theo học thưa Sir.</p></div>
+                    <button onclick="openModal('subject-modal')" class="bg-blue-600 text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-blue-500/30 transition-all">+ Thêm Môn Mới</button>
+                </div>
+                <div class="bg-white rounded-[32px] shadow-sm border overflow-hidden"><table class="w-full text-left"><thead class="bg-slate-50 border-b text-slate-500 text-xs font-extrabold uppercase"><tr><th class="p-6">Tên Môn</th><th class="p-6">Tín chỉ</th><th class="p-6">Giảng viên</th><th class="p-6 text-right">Thao tác</th></tr></thead><tbody id="subjects-tbody" class="divide-y"></tbody></table></div>
+            </div>
+
+            <div id="tab-schedules" class="tab-content hidden max-w-7xl mx-auto">
+                <div class="flex justify-between items-end mb-8 bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                    <div><h2 class="text-3xl font-black text-slate-800 mb-2">Thời gian biểu & Deadline</h2></div>
+                    <button onclick="openModal('schedule-modal')" class="bg-orange-500 text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-orange-500/30 transition-all">Lên Lịch Mới</button>
+                </div>
+                <div class="grid grid-cols-2 gap-6" id="schedules-list"></div>
+            </div>
+
+            <div id="tab-grades" class="tab-content hidden max-w-7xl mx-auto">
+                 <div class="flex justify-between items-end mb-8 bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                    <div><h2 class="text-3xl font-black text-slate-800 mb-2">Báo cáo Điểm số Tích lũy</h2></div>
+                    <button onclick="openModal('grade-modal')" class="bg-purple-600 text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-purple-500/30 transition-all">Nhập Điểm</button>
+                </div>
+                <div class="bg-white rounded-[32px] border overflow-hidden shadow-sm">
+                    <table class="w-full text-left">
+                        <thead class="bg-indigo-50 border-b text-indigo-800 text-xs font-extrabold uppercase">
+                            <tr>
+                                <th class="p-6">Môn học</th>
+                                <th class="p-6 text-center">Chuyên cần (10%)</th>
+                                <th class="p-6 text-center">Giữa kỳ (30%)</th>
+                                <th class="p-6 text-center">Cuối kỳ (60%)</th>
+                                <th class="p-6 text-center">Tổng Hệ 10</th>
+                                <th class="p-6 text-center">Hệ số 4</th>
+                                <th class="p-6 text-right">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="grades-tbody" class="divide-y font-bold"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="subject-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-[100] transition-opacity"><div class="bg-white w-full max-w-md p-8 rounded-[32px] shadow-2xl scale-95 transition-transform duration-300"> <h3 class="font-black text-2xl mb-6">Thêm Môn Học</h3> <div class="space-y-4"> <input type="text" id="sub-name" placeholder="Tên môn học" class="w-full border-2 p-4 rounded-2xl outline-none focus:border-blue-500"> <div class="grid grid-cols-2 gap-4"> <input type="number" id="sub-credits" value="3" class="w-full border-2 p-4 rounded-2xl text-center"> <input type="text" id="sub-teacher" placeholder="Giảng viên" class="w-full border-2 p-4 rounded-2xl"> </div> </div> <div class="flex justify-end gap-3 mt-8"> <button onclick="closeModal('subject-modal')" class="px-5 font-bold text-slate-400">Hủy</button> <button onclick="saveSubject()" class="bg-blue-600 text-white px-8 py-3 rounded-xl font-bold">Lưu lại</button> </div></div></div>
+        <div id="schedule-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-[100]"><div class="bg-white w-full max-w-md p-8 rounded-[32px] shadow-2xl"> <h3 class="font-black text-2xl mb-6">Tạo Lịch Trình</h3> <div class="space-y-4"> <select id="sch-subject-id" class="w-full border-2 p-4 rounded-2xl outline-none focus:border-orange-500 text-slate-700 font-bold"> <option value="">-- Lịch trình chung --</option> </select> <div class="flex items-center gap-2"> <button type="button" onclick="document.getElementById('sch-image-upload').click()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-xl text-sm font-bold transition-all border border-slate-200"> <i class="fa-solid fa-image text-blue-500 mr-1"></i> Đính kèm ảnh </button> <input type="file" id="sch-image-upload" accept="image/*" class="hidden" onchange="insertImage(this)"> <span class="text-xs text-slate-400 italic">Dán ảnh Ctrl+V ở dưới</span> </div> <div id="sch-title" contenteditable="true" class="w-full border-2 p-4 rounded-2xl outline-none focus:border-orange-500 min-h-[120px] max-h-[300px] overflow-y-auto bg-slate-50 text-slate-700" style="cursor: text;" data-placeholder="Nội dung... (Hỗ trợ dán ảnh)"></div> <div class="grid grid-cols-2 gap-4"> <input type="date" id="sch-start" class="border-2 p-4 rounded-2xl text-slate-600"> <input type="date" id="sch-end" class="border-2 p-4 rounded-2xl text-slate-600"> </div> </div> <div class="flex justify-end gap-3 mt-8"> <button onclick="closeModal('schedule-modal')" class="px-5 font-bold text-slate-400">Hủy</button> <button onclick="saveSchedule()" class="bg-orange-500 text-white px-8 py-3 rounded-xl font-bold">Chốt Lịch</button> </div></div></div>
+        
+        <div id="schedule-detail-modal" class="fixed inset-0 bg-slate-900/80 hidden items-center justify-center z-[200] backdrop-blur-sm">
+            <div class="bg-white w-full max-w-2xl p-8 rounded-[32px] shadow-2xl max-h-[90vh] flex flex-col scale-95 transition-transform duration-300"> 
+                <div class="flex justify-between items-center mb-6 border-b pb-4"> 
+                    <h3 class="font-black text-2xl text-slate-800"><i class="fa-solid fa-list-check text-blue-500 mr-2"></i> Chi tiết Bài tập</h3> 
+                    <button onclick="closeModal('schedule-detail-modal')" class="text-slate-400 hover:text-red-500 text-3xl"><i class="fa-solid fa-xmark"></i></button> 
+                </div> 
+                <div id="detail-modal-content" class="overflow-y-auto flex-1 text-slate-700 text-lg mb-6"></div>
+                <div id="detail-modal-actions" class="flex justify-end gap-3 pt-4 border-t border-slate-100"></div>
+            </div>
+        </div>
+
+        <div id="grade-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-[100]"><div class="bg-white w-full max-w-md p-8 rounded-[32px] shadow-2xl"> <h3 class="font-black text-2xl mb-6">Cập nhật Điểm số</h3> <div class="space-y-4"> <select id="grade-subject-id" class="w-full border-2 p-4 rounded-2xl outline-none"></select> <div class="grid grid-cols-3 gap-3"> <input type="number" id="grade-att" placeholder="CC" class="w-full border-2 p-4 rounded-2xl text-center font-bold"> <input type="number" id="grade-mid" placeholder="GK" class="w-full border-2 p-4 rounded-2xl text-center font-bold"> <input type="number" id="grade-final" placeholder="CK" class="w-full border-2 p-4 rounded-2xl text-center font-bold"> </div> </div> <div class="flex justify-end gap-3 mt-8"> <button onclick="closeModal('grade-modal')" class="px-5 font-bold text-slate-400">Hủy</button> <button onclick="saveGrade()" class="bg-purple-600 text-white px-8 py-3 rounded-xl font-bold shadow-lg">Lưu Điểm</button> </div></div></div>
+
+        <div id="ai-chat-window" class="z-[100] shadow-[0_0_40px_rgba(0,0,0,0.2)] bg-white border border-slate-200 border-b-0" 
+             style="position: fixed; bottom: 0; right: 40px; width: 380px; height: 550px; border-top-left-radius: 24px; border-top-right-radius: 24px; display: none; flex-direction: column; overflow: hidden; box-sizing: border-box;">
+            
+            <div style="height: 64px; flex-shrink: 0; flex-basis: 64px;" class="bg-slate-900 text-white flex justify-between items-center px-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 bg-blue-500/20 rounded-full flex items-center justify-center text-blue-400">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <span class="font-bold tracking-wide">Trợ Giảng AI</span>
+                </div>
+                <button onclick="toggleChat()" class="text-slate-400 hover:text-white transition-colors" title="Thu gọn">
+                    <i class="fa-solid fa-chevron-down text-lg"></i>
+                </button>
+            </div>
+            
+            <div id="chat-messages" style="flex-grow: 1; overflow-y: auto; padding: 16px; background-color: #f8fafc;" class="space-y-4">
+                <div class="flex justify-center"><span class="text-[10px] bg-slate-200 text-slate-500 px-3 py-1 rounded-full font-medium">Hôm nay</span></div>
+                <div class="flex justify-start">
+                    <div class="bg-white border border-slate-200 text-slate-700 p-3.5 rounded-2xl rounded-tl-none shadow-sm max-w-[85%] leading-relaxed text-sm">
+                        <b>EduAI:</b> Xin chào Sir! Ngài cần tôi phân tích điểm số hay giải đáp bài tập nào không ạ?
+                    </div>
+                </div>
+            </div>
+
+            <div style="height: 72px; flex-shrink: 0; flex-basis: 72px;" class="bg-white border-t border-slate-200 px-4 flex items-center gap-2">
+                <input type="text" id="chat-input" placeholder="Nhập câu hỏi..." class="flex-1 bg-slate-100 h-11 rounded-xl px-4 outline-none text-slate-700 focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all border border-transparent focus:border-blue-300" autocomplete="off" onkeypress="if(event.key==='Enter') sendMessage()">
+                <button onclick="sendMessage()" class="w-11 h-11 shrink-0 bg-blue-600 hover:bg-blue-700 text-white rounded-xl flex items-center justify-center transition-colors shadow-md">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        if(!currentUser) window.location.href = 'login.html';
+        
+        document.getElementById('user-name-display').innerText = currentUser.full_name;
+        document.getElementById('header-user-name').innerText = currentUser.full_name;
+        document.getElementById('current-date').innerText = new Date().toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+        window.currentSchedules = [];
+        let gpaChartInstance = null;
+        let creditChartInstance = null;
+        let radarChartInstance = null;
+        let barChartInstance = null;
+        let spectrumChartInstance = null;
+
+        function showToast(msg, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `bg-white px-6 py-4 rounded-2xl shadow-xl border-l-4 ${type==='success'?'border-blue-500':'border-red-500'} flex items-center gap-3`;
+            toast.innerHTML = `<p class="text-sm font-bold text-slate-700">${msg}</p>`;
+            document.getElementById('toast-container').appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        function switchTab(id, btn) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('tab-' + id).classList.remove('hidden');
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('nav-active', 'font-bold', 'text-amber-400'));
+            btn.classList.add('nav-active', 'font-bold');
+            if(id === 'analysis') btn.classList.add('text-amber-400');
+            loadAllData();
+        }
+
+        function openModal(id) { document.getElementById(id).classList.replace('hidden', 'flex'); }
+        function closeModal(id) { document.getElementById(id).classList.replace('flex', 'hidden'); }
+
+        async function loadAllData() {
+            const uid = currentUser.user_id;
+            try {
+                const [subRes, schRes, grdRes] = await Promise.all([
+                    fetch(`http://localhost:5000/api/subjects?userId=${uid}`).then(r => r.json()),
+                    fetch(`http://localhost:5000/api/schedules?userId=${uid}`).then(r => r.json()),
+                    fetch(`http://localhost:5000/api/grades?userId=${uid}`).then(r => r.json())
+                ]);
+
+                window.currentSchedules = schRes;
+
+                document.getElementById('stat-subjects').innerText = subRes.length;
+                document.getElementById('stat-pending').innerText = schRes.filter(s => s.status === 'pending').length;
+                
+                const scoredSubjectIds = grdRes.map(g => g.subject_id);
+                const totalCredits = subRes.filter(s => scoredSubjectIds.includes(s.subject_id)).reduce((sum, s) => sum + Number(s.credits), 0);
+                document.getElementById('stat-credits').innerText = totalCredits;
+
+                if (grdRes.length > 0) {
+                    const avg10 = grdRes.reduce((sum, g) => sum + (Number(g.attendance_score)*0.1 + Number(g.midterm_score)*0.3 + Number(g.final_score)*0.6), 0) / grdRes.length;
+                    const gpa4 = (avg10 / 10 * 4).toFixed(2);
+                    document.getElementById('stat-gpa').innerText = gpa4;
+                    document.getElementById('val-avg-10').innerText = avg10.toFixed(2);
+                    document.getElementById('gpa-bar').style.width = `${(gpa4 / 4) * 100}%`;
+                    renderGPAChart(grdRes);
+                    renderAnalysisCharts(subRes, grdRes, schRes, totalCredits);
+                }
+
+                // HÔM NAY CÓ GÌ
+                const todayStr = new Date().toISOString().split('T')[0];
+                const todayTasks = schRes.filter(s => s.start_time && s.start_time.startsWith(todayStr));
+                const taskContainer = document.getElementById('today-tasks');
+                if(todayTasks.length > 0) {
+                    taskContainer.innerHTML = todayTasks.map(s => {
+                        const sub = subRes.find(sub => sub.subject_id === s.subject_id);
+                        const cleanTitle = s.title.replace(/<img[^>]*>/g, "").replace(/<br\s*[\/]?>/gi, " ").trim() || "Nội dung hình ảnh";
+                        
+                        const iconBtn = s.status === 'pending' 
+                            ? `<button onclick="event.stopPropagation(); toggleTaskStatus(${s.schedule_id}, 'pending')" class="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-2xl hover:scale-110 transition-transform text-slate-300 hover:text-emerald-500" title="Đánh dấu xong"><i class="fa-regular fa-circle"></i></button>`
+                            : `<button onclick="event.stopPropagation(); toggleTaskStatus(${s.schedule_id}, 'completed')" class="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-2xl hover:scale-110 transition-transform text-emerald-500 hover:text-orange-500" title="Bỏ đánh dấu"><i class="fa-solid fa-circle-check"></i></button>`;
+                        
+                        const textClass = s.status === 'pending' ? 'text-slate-700' : 'text-slate-400 line-through';
+                        
+                        return `<div class="p-4 rounded-3xl bg-slate-50 border border-slate-100 flex items-center gap-4 hover:bg-white hover:shadow-md group cursor-pointer" onclick="viewScheduleDetail(${s.schedule_id})">
+                            ${iconBtn}
+                            <div class="flex-1"><p class="text-[10px] font-bold text-blue-500 uppercase">${sub ? sub.subject_name : 'Lịch chung'}</p><p class="text-sm font-bold ${textClass} line-clamp-1">${cleanTitle}</p></div>
+                        </div>`;
+                    }).join('');
+                } else {
+                    taskContainer.innerHTML = `<div class="text-center py-20 text-slate-300"><i class="fa-solid fa-calendar-day text-5xl mb-4 block opacity-20"></i><p class="text-sm italic">Hôm nay ngài thảnh thơi thưa Sir!</p></div>`;
+                }
+
+                document.getElementById('subjects-tbody').innerHTML = subRes.map(s => `<tr><td class="p-6 font-bold text-slate-700">${s.subject_name}</td><td class="p-6">${s.credits} TC</td><td class="p-6 text-slate-500">${s.teacher_name}</td><td class="p-6 text-right"><button onclick="deleteData('subjects', ${s.subject_id})" class="text-red-400"><i class="fa fa-trash"></i></button></td></tr>`).join('');
+                
+                // DANH SÁCH LỊCH TRÌNH CÓ TOGGLE
+                document.getElementById('schedules-list').innerHTML = schRes.map(s => {
+                    let tempDiv = document.createElement('div'); tempDiv.innerHTML = s.title;
+                    let imgCount = tempDiv.querySelectorAll('img').length; tempDiv.querySelectorAll('img').forEach(img => img.remove());
+                    let textOnly = tempDiv.innerHTML.replace(/<br\s*[\/]?>/gi, " ").trim() || "Nội dung bài tập chi tiết..."; 
+                    let subTag = s.subject_id ? `[${(subRes.find(sub => sub.subject_id === s.subject_id) || {}).subject_name || ''}]` : "";
+                    
+                    let statusBadge = s.status === 'pending' 
+                        ? `<span class="text-orange-500 font-bold px-2 py-1 bg-orange-50 rounded-lg text-[11px] border border-orange-100 flex items-center"><i class="fa-regular fa-clock mr-1"></i> Chưa làm</span>`
+                        : `<span class="text-emerald-500 font-bold px-2 py-1 bg-emerald-50 rounded-lg text-[11px] border border-emerald-100 flex items-center"><i class="fa-solid fa-check mr-1"></i> Đã hoàn thành</span>`;
+                        
+                    let actionButton = s.status === 'pending'
+                        ? `<button onclick="event.stopPropagation(); toggleTaskStatus(${s.schedule_id}, 'pending')" class="text-slate-300 hover:text-emerald-500 text-[32px] transition-transform hover:scale-110" title="Bấm để hoàn thành"><i class="fa-regular fa-circle"></i></button>`
+                        : `<button onclick="event.stopPropagation(); toggleTaskStatus(${s.schedule_id}, 'completed')" class="text-emerald-500 hover:text-orange-500 text-[32px] transition-transform hover:scale-110" title="Hủy hoàn thành (Chưa làm)"><i class="fa-solid fa-circle-check"></i></button>`;
+
+                    return `<div class="bg-white p-6 rounded-[32px] border-l-4 ${s.status==='pending'?'border-l-orange-500':'border-l-emerald-500'} shadow-sm border flex justify-between items-center transition-all hover:shadow-md cursor-pointer" onclick="viewScheduleDetail(${s.schedule_id})">
+                        <div class="flex-1 overflow-hidden pr-4">
+                            <h4 class="font-bold text-slate-800 text-lg mb-2 hover:text-blue-600 transition-colors leading-tight"><span class="text-blue-600 font-black">${subTag}</span> ${textOnly}</h4>
+                            <div class="flex items-center gap-3 text-slate-400 mt-2">
+                                <span class="flex items-center text-[12px] font-medium"><i class="fa-solid fa-calendar mr-1"></i> ${s.start_time ? new Date(s.start_time).toLocaleDateString('vi-VN') : 'Không thời hạn'}</span>
+                                ${statusBadge}
+                            </div>
+                            ${imgCount > 0 ? `<div class="text-blue-600 bg-blue-50 px-2 py-1 rounded-lg text-[11px] mt-3 font-bold inline-flex items-center border border-blue-100"><i class="fa-regular fa-image mr-1.5"></i> Có ${imgCount} ảnh đính kèm (Bấm để xem)</div>` : ''}
+                        </div>
+                        <div class="flex items-center shrink-0">
+                            ${actionButton}
+                            <button onclick="event.stopPropagation(); deleteData('schedules', ${s.schedule_id})" class="text-slate-300 hover:text-red-500 text-xl ml-4 transition-transform hover:scale-110"><i class="fa fa-trash"></i></button>
+                        </div></div>`;
+                }).join('');
+                
+                document.getElementById('grades-tbody').innerHTML = grdRes.map(g => {
+                    const t10 = (Number(g.attendance_score)*0.1 + Number(g.midterm_score)*0.3 + Number(g.final_score)*0.6).toFixed(1);
+                    return `<tr class="hover:bg-slate-50 transition-colors"><td class="p-6 font-bold text-slate-700">${g.subject_name}</td><td class="p-6 text-center text-slate-600">${g.attendance_score}</td><td class="p-6 text-center text-slate-600">${g.midterm_score}</td><td class="p-6 text-center text-slate-600">${g.final_score}</td><td class="p-6 text-center font-bold text-slate-800">${t10}</td><td class="p-6 text-center text-blue-600 font-black">${(t10/10*4).toFixed(2)}</td><td class="p-6 text-right"><button onclick="deleteData('grades', ${g.grade_id})" class="text-slate-300 hover:text-red-400 transition-colors"><i class="fa fa-trash"></i></button></td></tr>`;
+                }).join('');
+
+                document.getElementById('quick-subjects').innerHTML = subRes.slice(0, 4).map(s => `<div class="bg-white p-5 rounded-[24px] border border-slate-100 font-bold text-slate-700 flex items-center gap-3"><div class="w-2 h-2 rounded-full bg-blue-500"></div> ${s.subject_name}</div>`).join('');
+                document.getElementById('grade-subject-id').innerHTML = subRes.map(s => `<option value="${s.subject_id}">${s.subject_name}</option>`).join('');
+                document.getElementById('sch-subject-id').innerHTML = '<option value="">-- Lịch trình chung --</option>' + subRes.map(s => `<option value="${s.subject_id}">${s.subject_name}</option>`).join('');
+
+            } catch (e) { showToast("Bật server.js đi Sir!", "error"); }
+        }
+
+        function renderGPAChart(grades) {
+            const ctx = document.getElementById('gpaTrendChart').getContext('2d');
+            if (gpaChartInstance) gpaChartInstance.destroy();
+            gpaChartInstance = new Chart(ctx, { type: 'line', data: { labels: grades.map(g => g.subject_name), datasets: [{ label: 'Điểm hệ 10', data: grades.map(g => (Number(g.attendance_score)*0.1 + Number(g.midterm_score)*0.3 + Number(g.final_score)*0.6).toFixed(1)), borderColor: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.1)', fill: true, tension: 0.4, pointRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 10 } } } });
+        }
+
+        // HÀM VẼ BIỂU ĐỒ NÂNG CẤP VỚI BẢNG DEEP DATA
+        function renderAnalysisCharts(subjects, grades, schedules, totalCredits) {
+            const scoredGrades = grades.filter(g => g.final_score > 0);
+            if(scoredGrades.length === 0) return;
+
+            let maxScore = -1, minScore = 11, bestSub = "-", worstSub = "-";
+            scoredGrades.forEach(g => {
+                const s = (Number(g.attendance_score)*0.1 + Number(g.midterm_score)*0.3 + Number(g.final_score)*0.6);
+                if(s > maxScore) { maxScore = s; bestSub = g.subject_name; }
+                if(s < minScore) { minScore = s; worstSub = g.subject_name; }
+            });
+            
+            document.getElementById('kpi-best-sub').innerText = bestSub; document.getElementById('kpi-best-score').innerText = maxScore.toFixed(1);
+            document.getElementById('kpi-worst-sub').innerText = worstSub; document.getElementById('kpi-worst-score').innerText = minScore.toFixed(1);
+            
+            // KPI Hệ 10
+            const avg10 = scoredGrades.reduce((s, g) => s + (Number(g.attendance_score)*0.1 + Number(g.midterm_score)*0.3 + Number(g.final_score)*0.6), 0) / scoredGrades.length;
+            document.getElementById('kpi-avg10').innerText = avg10.toFixed(2);
+            
+            // KPI Môn nguy hiểm
+            const warnings = scoredGrades.filter(g => (Number(g.attendance_score)*0.1 + Number(g.midterm_score)*0.3 + Number(g.final_score)*0.6) < 5.0).length;
+            document.getElementById('kpi-warning').innerText = warnings + " Môn";
+
+            const targetCredits = 150; 
+            document.getElementById('kpi-credit-rate').innerText = Math.round((totalCredits / targetCredits) * 100) + "%";
+            
+            const totalTasks = schedules.length;
+            const completedTasks = schedules.filter(s => s.status === 'completed').length;
+            document.getElementById('kpi-task-rate').innerText = totalTasks > 0 ? Math.round((completedTasks/totalTasks)*100) + "%" : "0%";
+
+            const rctx = document.getElementById('academicRadarChart').getContext('2d');
+            if (radarChartInstance) radarChartInstance.destroy();
+            const avgAtt = (scoredGrades.reduce((s, g) => s + Number(g.attendance_score), 0) / scoredGrades.length).toFixed(1);
+            const avgMid = (scoredGrades.reduce((s, g) => s + Number(g.midterm_score), 0) / scoredGrades.length).toFixed(1);
+            const avgFin = (scoredGrades.reduce((s, g) => s + Number(g.final_score), 0) / scoredGrades.length).toFixed(1);
+            radarChartInstance = new Chart(rctx, { type: 'radar', data: { labels: ['Chuyên cần (10%)', 'Giữa kỳ (30%)', 'Cuối kỳ (60%)'], datasets: [{ label: 'Trung bình', data: [avgAtt, avgMid, avgFin], backgroundColor: 'rgba(99, 102, 241, 0.3)', borderColor: 'rgba(99, 102, 241, 1)', pointBackgroundColor: '#ffffff', borderWidth: 2 }] }, options: { scales: { r: { min: 0, max: 10, ticks: { display: false } } }, plugins: { legend: { display: false } } } });
+
+            const bctx = document.getElementById('scoreCompareChart').getContext('2d');
+            if (barChartInstance) barChartInstance.destroy();
+            barChartInstance = new Chart(bctx, { type: 'bar', data: { labels: scoredGrades.map(g => g.subject_name.substring(0, 10) + '...'), datasets: [{ label: 'Giữa kỳ', data: scoredGrades.map(g => g.midterm_score), backgroundColor: '#3b82f6', borderRadius: 4 }, { label: 'Cuối kỳ', data: scoredGrades.map(g => g.final_score), backgroundColor: '#10b981', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 10 } } } });
+
+            const cctx = document.getElementById('creditDistChart').getContext('2d');
+            if (creditChartInstance) creditChartInstance.destroy();
+            const activeSubjects = subjects.filter(s => scoredGrades.some(g => g.subject_id === s.subject_id));
+            creditChartInstance = new Chart(cctx, { type: 'doughnut', data: { labels: activeSubjects.map(s => s.subject_name), datasets: [{ data: activeSubjects.map(s => s.credits), backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { size: 10 } } } } } });
+
+            // BIỂU ĐỒ MỚI: Phổ Điểm Polar Area
+            let ex = 0, good = 0, avg = 0, weak = 0;
+            scoredGrades.forEach(g => {
+                const s = (Number(g.attendance_score)*0.1 + Number(g.midterm_score)*0.3 + Number(g.final_score)*0.6);
+                if(s >= 8.5) ex++; else if(s >= 7.0) good++; else if(s >= 5.0) avg++; else weak++;
+            });
+            const sctx = document.getElementById('gradeSpectrumChart').getContext('2d');
+            if (spectrumChartInstance) spectrumChartInstance.destroy();
+            spectrumChartInstance = new Chart(sctx, { type: 'polarArea', data: { labels: ['Xuất sắc', 'Khá Giỏi', 'Trung bình', 'Yếu/Nợ'], datasets: [{ data: [ex, good, avg, weak], backgroundColor: ['rgba(16, 185, 129, 0.7)', 'rgba(59, 130, 246, 0.7)', 'rgba(245, 158, 11, 0.7)', 'rgba(239, 68, 68, 0.7)'], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { size: 10 } } } } } });
+
+            // TÍNH TOÁN BẢNG CHI TIẾT
+            document.getElementById('deep-data-tbody').innerHTML = scoredGrades.map(g => {
+                const tk = (Number(g.attendance_score)*0.1 + Number(g.midterm_score)*0.3 + Number(g.final_score)*0.6).toFixed(1);
+                const dev = (Number(g.final_score) - Number(g.midterm_score)).toFixed(1);
+                const devColor = dev > 0 ? 'text-emerald-500' : (dev < 0 ? 'text-red-500' : 'text-slate-400');
+                const devIcon = dev > 0 ? 'fa-arrow-trend-up' : (dev < 0 ? 'fa-arrow-trend-down' : 'fa-minus');
+                
+                let status = 'Bình thường'; let sColor = 'bg-slate-100 text-slate-600';
+                if (tk >= 8.5) { status = 'Tuyệt vời'; sColor = 'bg-emerald-100 text-emerald-700'; }
+                else if (tk < 5) { status = 'Rủi ro học lại'; sColor = 'bg-red-100 text-red-700'; }
+                else if (g.attendance_score < 5) { status = 'Cấm thi'; sColor = 'bg-red-100 text-red-700'; }
+                else if (dev <= -2) { status = 'Sa sút phong độ'; sColor = 'bg-orange-100 text-orange-700'; }
+
+                const sub = subjects.find(s => s.subject_id === g.subject_id);
+                return `<tr class="hover:bg-blue-50/50 transition-colors">
+                    <td class="p-4 pl-8 font-bold text-slate-700 flex items-center gap-3"><div class="w-2 h-2 rounded-full bg-indigo-400"></div>${g.subject_name}</td>
+                    <td class="p-4 text-center text-slate-500">${sub ? sub.credits : '-'}</td>
+                    <td class="p-4 text-center font-black text-slate-800 text-lg">${tk}</td>
+                    <td class="p-4 text-center font-bold ${devColor}"><i class="fa-solid ${devIcon} mr-1"></i>${dev}</td>
+                    <td class="p-4 text-center"><span class="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-white/40 shadow-sm ${sColor}">${status}</span></td>
+                </tr>`;
+            }).sort((a,b) => b.tk - a.tk).join('');
+
+            document.getElementById('insight-status').innerText = avg10 >= 8.5 ? "Xuất sắc" : (avg10 >= 7.0 ? "Khá Giỏi" : (avg10 >= 5.0 ? "Trung bình" : "Nguy hiểm"));
+            document.getElementById('insight-strength').innerText = (avgFin - avgMid >= 1.0) ? "Bứt phá thi cuối kỳ" : (avgAtt >= 9.0 ? "Kỷ luật chuyên cần" : "Phát triển đồng đều");
+            document.getElementById('insight-action').innerText = avgAtt < 7.0 ? "Cảnh báo: Điểm chuyên cần thấp." : (avgFin < 5.0 ? "Cảnh báo: Rớt môn, tập trung ôn thi." : "Thuật toán không phát hiện rủi ro. Duy trì!");
+        }
+
+        async function toggleTaskStatus(id, currentStatus) {
+            const newStatus = currentStatus === 'pending' ? 'completed' : 'pending';
+            try {
+                const res = await fetch(`http://localhost:5000/api/schedules/${id}/status`, { 
+                    method: 'PUT', 
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ status: newStatus })
+                });
+                if(res.ok) {
+                    showToast(newStatus === 'completed' ? "Đã đánh dấu hoàn thành!" : "Đã chuyển về Chưa làm!");
+                    loadAllData();
+                } else {
+                    showToast("Lỗi API! Đảm bảo đã cập nhật server.js", "error");
+                }
+            } catch (e) {
+                showToast("Không thể kết nối với Máy chủ!", "error");
+            }
+        }
+
+        function viewScheduleDetail(id) { 
+            const schedule = window.currentSchedules.find(s => s.schedule_id === id); 
+            if (schedule) { 
+                document.getElementById('detail-modal-content').innerHTML = schedule.title; 
+                
+                const actionsContainer = document.getElementById('detail-modal-actions');
+                if (schedule.status === 'pending') {
+                    actionsContainer.innerHTML = `
+                        <button onclick="closeModal('schedule-detail-modal')" class="px-5 font-bold text-slate-400 hover:text-slate-600 transition-colors">Đóng lại</button>
+                        <button onclick="toggleTaskStatusAndClose(${schedule.schedule_id}, 'pending')" class="bg-emerald-500 hover:bg-emerald-600 text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-emerald-500/30 transition-all flex items-center">
+                            <i class="fa-regular fa-circle mr-2"></i>Đánh Dấu Hoàn Thành
+                        </button>`;
+                } else {
+                    actionsContainer.innerHTML = `
+                        <button onclick="toggleTaskStatusAndClose(${schedule.schedule_id}, 'completed')" class="text-orange-500 hover:text-orange-600 font-bold flex items-center mr-auto transition-colors px-4 py-2 rounded-xl hover:bg-orange-50 border border-transparent hover:border-orange-200">
+                            <i class="fa-solid fa-rotate-left mr-2"></i> Đánh dấu chưa làm
+                        </button>
+                        <button onclick="closeModal('schedule-detail-modal')" class="bg-slate-200 text-slate-700 hover:bg-slate-300 px-8 py-3 rounded-xl font-bold transition-all">Đóng lại</button>`;
+                }
+                openModal('schedule-detail-modal'); 
+            } 
+        }
+
+        function toggleTaskStatusAndClose(id, currentStatus) {
+            toggleTaskStatus(id, currentStatus);
+            closeModal('schedule-detail-modal');
+        }
+
+        function insertImage(input) { if (input.files && input.files[0]) { const reader = new FileReader(); reader.onload = function(e) { document.getElementById('sch-title').innerHTML += `<br><img src="${e.target.result}" style="max-width: 100%; border-radius: 8px;"><br>`; input.value = ''; }; reader.readAsDataURL(input.files[0]); } }
+        async function saveSubject() { await fetch('http://localhost:5000/api/subjects', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({userId: currentUser.user_id, name: document.getElementById('sub-name').value, credits: document.getElementById('sub-credits').value, teacher: document.getElementById('sub-teacher').value}) }); closeModal('subject-modal'); showToast("Đã lưu môn học!"); loadAllData(); }
+        async function saveSchedule() { const titleHTML = document.getElementById('sch-title').innerHTML.trim(); const payload = { userId: currentUser.user_id, subjectId: document.getElementById('sch-subject-id').value || null, title: titleHTML, startTime: document.getElementById('sch-start').value || null, endTime: document.getElementById('sch-end').value || null }; await fetch('http://localhost:5000/api/schedules', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) }); closeModal('schedule-modal'); document.getElementById('sch-title').innerHTML = ''; showToast("Đã chốt lịch!"); loadAllData(); }
+        async function saveGrade() { const data = { subjectId: document.getElementById('grade-subject-id').value, attendance: document.getElementById('grade-att').value || 0, midterm: document.getElementById('grade-mid').value || 0, final: document.getElementById('grade-final').value || 0 }; await fetch('http://localhost:5000/api/grades', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) }); closeModal('grade-modal'); showToast("Đã ghi điểm!"); loadAllData(); }
+        async function deleteData(table, id) { if(confirm("Xóa dữ liệu nhé Sir?")) { await fetch(`http://localhost:5000/api/${table}/${id}`, { method: 'DELETE' }); loadAllData(); } }
+        
+        function toggleChat() { 
+            const chatWindow = document.getElementById('ai-chat-window');
+            if (chatWindow.style.display === 'none' || chatWindow.style.display === '') {
+                chatWindow.style.display = 'flex';
+                const box = document.getElementById('chat-messages');
+                box.scrollTop = box.scrollHeight;
+            } else {
+                chatWindow.style.display = 'none';
+            }
+        }
+        
+        async function sendMessage() { 
+            const input = document.getElementById('chat-input'); 
+            const box = document.getElementById('chat-messages'); 
+            const msg = input.value.trim(); 
+            if (!msg) return; 
+            
+            box.innerHTML += `<div class="flex justify-end"><div class="bg-blue-600 text-white p-3.5 rounded-2xl rounded-tr-none shadow-sm max-w-[85%] leading-relaxed text-sm">${msg}</div></div>`; 
+            input.value = ''; 
+            
+            box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+            
+            try { 
+                const res = await fetch('http://localhost:5000/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: msg }) }); 
+                const data = await res.json(); 
+                if (data.success) {
+                    box.innerHTML += `<div class="flex justify-start"><div class="bg-white border border-slate-200 text-slate-700 p-3.5 rounded-2xl rounded-tl-none shadow-sm max-w-[85%] leading-relaxed text-sm"><b>EduAI:</b> ${data.reply}</div></div>`;
+                }
+            } catch (e) { 
+                box.innerHTML += `<div class="text-red-500 text-xs text-center my-2">Lỗi AI Server!</div>`; 
+            } 
+            
+            box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+        }
+
+        function logout() { localStorage.clear(); window.location.href = 'login.html'; }
+        window.onload = loadAllData;
+    </script>
+</body>
+</html>
